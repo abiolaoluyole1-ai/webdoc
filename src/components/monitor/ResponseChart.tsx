@@ -16,8 +16,16 @@ export default function ResponseChart({ checks, height = 180 }: { checks: Point[
   const x = (t: string) => padX + ((new Date(t).getTime() - t0) / Math.max(1, t1 - t0)) * (W - padX * 2);
   const y = (ms: number) => H - padBottom - (ms / max) * (H - padTop - padBottom);
   const ups = checks.filter((c) => c.response_ms != null);
-  const line = ups.map((c, i) => `${i ? "L" : "M"}${x(c.checked_at).toFixed(1)} ${y(c.response_ms!).toFixed(1)}`).join(" ");
-  const area = ups.length ? `${line} L${x(ups[ups.length - 1].checked_at).toFixed(1)} ${H - padBottom} L${x(ups[0].checked_at).toFixed(1)} ${H - padBottom} Z` : "";
+  // break the line wherever a check failed, so outages show as gaps
+  let prevUp = false;
+  const line = checks.map((c) => {
+    if (c.response_ms == null) { prevUp = false; return ""; }
+    const seg = `${prevUp ? "L" : "M"}${x(c.checked_at).toFixed(1)} ${y(c.response_ms).toFixed(1)}`;
+    prevUp = true;
+    return seg;
+  }).join(" ");
+  const areaLine = ups.map((c, i) => `${i ? "L" : "M"}${x(c.checked_at).toFixed(1)} ${y(c.response_ms!).toFixed(1)}`).join(" ");
+  const area = ups.length ? `${areaLine} L${x(ups[ups.length - 1].checked_at).toFixed(1)} ${H - padBottom} L${x(ups[0].checked_at).toFixed(1)} ${H - padBottom} Z` : "";
   const fmt = (t: number) => new Date(t).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label={`Response time from ${fmt(t0)} to ${fmt(t1)}`}>
@@ -27,7 +35,7 @@ export default function ResponseChart({ checks, height = 180 }: { checks: Point[
       {[0.25, 0.5, 0.75].map((f) => (
         <g key={f}>
           <line x1={padX} x2={W - padX} y1={y(max * f)} y2={y(max * f)} stroke="var(--line)" />
-          <text x={W - padX} y={y(max * f) - 4} textAnchor="end" fontSize="10" fill="var(--muted)" fontWeight="600">{Math.round(max * f)} ms</text>
+          <text x={padX + 2} y={y(max * f) - 5} fontSize="10" fill="var(--muted)" fontWeight="600" stroke="white" strokeWidth="3" paintOrder="stroke">{Math.round(max * f)} ms</text>
         </g>
       ))}
       {checks.filter((c) => !c.is_up).map((c) => (

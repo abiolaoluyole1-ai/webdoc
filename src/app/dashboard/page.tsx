@@ -120,7 +120,7 @@ export default async function Dashboard() {
                       <ScoreRing score={last?.scores.overall} size={76} stroke={8} />
                       <div className="flex-1 min-w-0">
                         <h3 className="text-lg font-extrabold tracking-tight truncate">{domain}</h3>
-                        <p className="text-xs text-muted mt-0.5">{last ? `Last checked ${when(last.created_at)}` : "Checkup in progress"} · {rows.length} checkup{rows.length === 1 ? "" : "s"}</p>
+                        <p className="text-xs text-muted mt-0.5">{last ? `Last checked ${when(last.created_at)}` : rows[0].status === "failed" ? "Last checkup failed. Check the address" : "Checkup in progress"} · {rows.length} checkup{rows.length === 1 ? "" : "s"}</p>
                         <div className="mt-2 flex flex-wrap gap-1.5">
                           {delta != null && (
                             <span className={`badge ${delta > 0 ? "badge-ok" : delta < 0 ? "badge-crit" : "badge-info"}`}>
