@@ -49,6 +49,16 @@ export default function ReportActions({ scanId, url, access, done }: { scanId: s
             ? <button onClick={() => share(false)} disabled={busy} className={btn}>Turn off share link</button>
             : <button onClick={() => share(true)} disabled={busy} className={`${btn} bg-ink text-paper`}>Share report</button>
         )}
+        {done && access.role === "owner" && (
+          <button onClick={async () => {
+            setBusy(true);
+            const r = await fetch("/api/monitors", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ url }) });
+            const d = await r.json().catch(() => ({}));
+            setBusy(false);
+            if (r.ok) router.push(`/monitors/${d.id}`);
+            else setMsg(d.error);
+          }} disabled={busy} className={btn}>Monitor 24/7</button>
+        )}
         {done && access.canClaim && (
           access.signedIn
             ? <button onClick={claim} disabled={busy} className={`${btn} bg-vital border-vital text-white hover:bg-vital-deep`}>Save to my account</button>

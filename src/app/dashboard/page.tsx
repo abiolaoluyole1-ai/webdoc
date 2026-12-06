@@ -4,6 +4,7 @@ import ScanForm from "@/components/ScanForm";
 import { getViewer } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import DeleteScan from "./DeleteScan";
+import MonitorsSection from "./MonitorsSection";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Dashboard" };
@@ -42,6 +43,9 @@ export default async function Dashboard() {
         <div className="w-full md:max-w-md"><ScanForm size="sm" /></div>
       </div>
 
+      <MonitorsSection userId={viewer.id} />
+
+      <h2 className="font-display text-3xl mt-12">Checkup history</h2>
       {sites.size === 0 ? (
         <div className="py-20 text-center">
           <p className="font-display text-3xl">No checkups yet</p>
