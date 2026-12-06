@@ -1,5 +1,6 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { explainIssues } from "./ai";
 import { analyzeHtml } from "./analyze";
 import { pool, timedFetch } from "./fetcher";
 import { runPageSpeed } from "./pagespeed";
@@ -139,9 +140,15 @@ export async function executeScan(scanId: string, rawUrl: string) {
     const counts = { critical: 0, warning: 0, info: 0 } as Record<string, number>;
     issues.forEach((i) => counts[i.severity]++);
 
-    // 8. Save
+    // 8. AI fix explanations (one Gemini request per scan)
+    const ai = await explainIssues(issues, finalUrl.toString());
+    if (process.env.GEMINI_API_KEY) {
+      await db.from("wd_events").insert({ type: "ai_call", meta: { ok: !!ai.model, model: ai.model, explained: Object.keys(ai.map).length, scan_id: scanId } });
+    }
+
+    // 9. Save
     if (pages.length) await db.from("wd_scan_pages").insert(pages.map((p) => ({ ...p, scan_id: scanId })));
-    if (issues.length) await db.from("wd_issues").insert(issues.map((i) => ({ ...i, scan_id: scanId })));
+    if (issues.length) await db.from("wd_issues").insert(issues.map((i) => ({ ...i, scan_id: scanId, ai_explanation: ai.map[i.code] ?? null })));
     await db.from("wd_scans").update({
       status: "done",
       scores: { ...scores, links: linksScore },
@@ -153,6 +160,7 @@ export async function executeScan(scanId: string, rawUrl: string) {
         broken_links: broken.length,
         metrics: ps?.metrics || {},
         pagespeed: !!ps,
+        ai: !!ai.model,
         robots: !!robots && robots < 400,
         sitemap: !!sitemap && sitemap < 400,
       },

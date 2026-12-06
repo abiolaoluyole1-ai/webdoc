@@ -30,7 +30,7 @@ const STEPS = [
   "Checking titles, headings and descriptions",
   "Testing every link for errors",
   "Running Google's speed test",
-  "Writing up the report",
+  "Writing plain-English fixes",
 ];
 
 function tone(score?: number) {
