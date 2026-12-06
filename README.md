@@ -11,7 +11,7 @@ A checkup for any website. Paste an address and get a scored health report: spee
 - [x] Phase 3: AI fix explanations
 - [x] Phase 4: Accounts, history, comparison, share links
 - [x] Phase 5: Uptime monitoring and email alerts
-- [ ] Phase 6: Admin dashboard
+- [x] Phase 6: Admin dashboard
 - [ ] Phase 7: Launch polish and docs
 
 ## Local setup

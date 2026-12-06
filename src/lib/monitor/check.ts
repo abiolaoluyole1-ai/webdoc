@@ -84,5 +84,7 @@ export async function runDueMonitors() {
   const results = await Promise.all(due.map((m) => checkMonitor(m as Monitor).catch(() => null)));
   // keep the free database small: drop check history older than 30 days
   await db.from("wd_monitor_checks").delete().lt("checked_at", new Date(Date.now() - 30 * 86400_000).toISOString());
+  // and page-view logs older than 90 days
+  await db.from("wd_events").delete().eq("type", "page_view").lt("created_at", new Date(Date.now() - 90 * 86400_000).toISOString());
   return { checked: due.length, down: results.filter((r) => r && !r.is_up).length };
 }
