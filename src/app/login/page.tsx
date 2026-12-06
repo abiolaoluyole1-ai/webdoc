@@ -5,8 +5,8 @@ import LoginForm from "./LoginForm";
 
 export const metadata = { title: "Sign in" };
 
-export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string; error?: string; mode?: string }> }) {
-  const { next, error, mode } = await searchParams;
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string; error?: string; mode?: string; demo?: string }> }) {
+  const { next, error, mode, demo } = await searchParams;
   const viewer = await getViewer();
   if (viewer) redirect(safeNext(next));
   return (
@@ -33,7 +33,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           <p className="mt-8 text-sm text-muted inline-flex items-center gap-2"><CheckCircle2 size={16} className="text-mint-500" /> Free forever · no card needed</p>
         </div>
         <div className="w-full max-w-md mx-auto lg:ml-auto">
-          <LoginForm next={safeNext(next)} initialError={error ?? null} initialMode={mode === "signup" ? "signup" : "signin"} />
+          <LoginForm next={safeNext(next)} initialError={error ?? null} initialMode={mode === "signup" ? "signup" : "signin"} autoDemo={demo === "1"} />
         </div>
       </div>
     </section>

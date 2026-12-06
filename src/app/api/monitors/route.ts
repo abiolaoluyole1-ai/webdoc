@@ -10,6 +10,7 @@ export async function POST(req: Request) {
   const viewer = await getViewer();
   if (!viewer) return NextResponse.json({ error: "Sign in first." }, { status: 401 });
   if (viewer.isBlocked) return NextResponse.json({ error: "This account can't add monitors." }, { status: 403 });
+  if (viewer.isDemo) return NextResponse.json({ error: "The demo account already watches its sites. Create a free account to monitor your own." }, { status: 403 });
   const body = await req.json().catch(() => ({}));
   let raw = String(body.url || "").trim();
   if (!raw) return NextResponse.json({ error: "Enter a website address." }, { status: 400 });

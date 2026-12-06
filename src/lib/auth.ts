@@ -8,7 +8,10 @@ export interface Viewer {
   name: string | null;
   isAdmin: boolean;
   isBlocked: boolean;
+  isDemo: boolean;
 }
+
+export const DEMO_EMAIL = "demo@webdoc.example";
 
 export async function getViewer(): Promise<Viewer | null> {
   const supabase = await createClient();
@@ -22,6 +25,7 @@ export async function getViewer(): Promise<Viewer | null> {
     name: p?.full_name ?? (user.user_metadata?.full_name as string | undefined) ?? null,
     isAdmin: !!p?.is_admin,
     isBlocked: !!p?.is_blocked,
+    isDemo: user.email === DEMO_EMAIL,
   };
 }
 

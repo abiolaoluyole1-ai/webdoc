@@ -15,6 +15,7 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
   const viewer = await getViewer();
   const row = await getScanRow(id);
   if (!viewer || !row || (row.user_id !== viewer.id && !viewer.isAdmin)) return NextResponse.json({ error: "Not allowed" }, { status: 403 });
+  if (viewer.isDemo) return NextResponse.json({ error: "The demo account is read-only for deleting. Create a free account to manage your own checkups." }, { status: 403 });
   await createAdminClient().from("wd_scans").delete().eq("id", id);
   return NextResponse.json({ ok: true });
 }

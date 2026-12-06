@@ -72,7 +72,7 @@ export async function checkMonitor(m: Monitor) {
 
 async function ownerOf(userId: string) {
   const { data } = await createAdminClient().from("wd_profiles").select("email,full_name,is_blocked").eq("id", userId).single();
-  if (!data || data.is_blocked) return null;
+  if (!data || data.is_blocked || /\.example$/i.test(data.email || "")) return null;
   return { email: data.email as string, name: data.full_name as string | null };
 }
 

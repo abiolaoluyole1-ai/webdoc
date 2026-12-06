@@ -44,6 +44,9 @@ export default async function Home() {
               <span className="inline-flex items-center gap-1.5"><CheckCircle2 size={16} className="text-mint-500" /> Up to 25 pages checked</span>
               <span className="inline-flex items-center gap-1.5"><CheckCircle2 size={16} className="text-mint-500" /> 100% free</span>
             </div>
+            <Link href="/login?demo=1" className="mt-6 inline-flex items-center gap-2 text-sm font-bold text-forest hover:text-mint-600">
+              Or explore the demo dashboard <ArrowRight size={16} />
+            </Link>
           </div>
 
           {/* Product collage */}

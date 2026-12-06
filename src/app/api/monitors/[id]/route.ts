@@ -6,6 +6,7 @@ async function owned(id: string) {
   const viewer = await getViewer();
   if (!viewer) return null;
   const { data } = await createAdminClient().from("wd_monitors").select("id,user_id").eq("id", id).maybeSingle();
+  if (viewer.isDemo) return null; // demo visitors can look, not change
   return data && (data.user_id === viewer.id || viewer.isAdmin) ? data : null;
 }
 

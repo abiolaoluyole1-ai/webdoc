@@ -1,21 +1,38 @@
 "use client";
 
-import { Eye, EyeOff, Mail } from "lucide-react";
+import { Eye, EyeOff, Mail, PlayCircle } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 
-export default function LoginForm({ next, initialError, initialMode }: { next: string; initialError: string | null; initialMode: "signin" | "signup" }) {
+// Public demo login so recruiters can explore without signing up (account is protected server-side).
+const DEMO = { email: "demo@webdoc.example", password: "WebDocDemo2026" };
+
+export default function LoginForm({ next, initialError, initialMode, autoDemo = false }: { next: string; initialError: string | null; initialMode: "signin" | "signup"; autoDemo?: boolean }) {
   const router = useRouter();
   const [mode, setMode] = useState(initialMode);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [show, setShow] = useState(false);
-  const [busy, setBusy] = useState<"google" | "email" | null>(null);
+  const [busy, setBusy] = useState<"google" | "email" | "demo" | null>(null);
   const [error, setError] = useState<string | null>(initialError);
   const [sentTo, setSentTo] = useState<string | null>(null);
   const supabase = createClient();
   const callback = () => `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}`;
+
+  async function demo() {
+    setError(null);
+    setBusy("demo");
+    const { error } = await supabase.auth.signInWithPassword(DEMO);
+    if (error) { setError("The demo is unavailable right now. Please try again shortly."); setBusy(null); return; }
+    router.replace("/dashboard");
+    router.refresh();
+  }
+  const auto = useRef(false);
+  useEffect(() => {
+    if (autoDemo && !auto.current) { auto.current = true; demo(); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoDemo]);
 
   async function google() {
     setError(null);
@@ -99,6 +116,12 @@ export default function LoginForm({ next, initialError, initialMode }: { next: s
           {busy === "email" ? "Please wait…" : mode === "signup" ? "Create free account" : "Sign in"}
         </button>
       </form>
+
+      <div className="mt-6 rounded-2xl bg-mint-50 border border-mint-100 p-4 flex items-center gap-3">
+        <PlayCircle size={22} className="text-mint-600 shrink-0" />
+        <p className="text-sm flex-1"><span className="font-bold">Just looking?</span> <span className="text-muted">Explore a demo account with real data.</span></p>
+        <button type="button" onClick={demo} disabled={!!busy} className="btn btn-mint btn-sm">{busy === "demo" ? "Opening…" : "Try demo"}</button>
+      </div>
     </div>
   );
 }

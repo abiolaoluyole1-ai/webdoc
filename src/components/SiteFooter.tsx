@@ -1,7 +1,15 @@
+"use client";
+
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import Logo from "./Logo";
 
+const APP_ROUTES = ["/dashboard", "/monitors", "/admin", "/new", "/compare"];
+
 export default function SiteFooter() {
+  const path = usePathname();
+  // signed-in app screens feel like an app: no marketing footer
+  if (APP_ROUTES.some((r) => path === r || path.startsWith(`${r}/`))) return <div className="h-16" aria-hidden="true" />;
   return (
     <footer className="mt-24 border-t border-line bg-white">
       <div className="mx-auto max-w-6xl px-5 py-12 grid gap-8 md:grid-cols-[1.5fr_1fr_1fr]">
@@ -24,7 +32,7 @@ export default function SiteFooter() {
         </div>
       </div>
       <div className="border-t border-line">
-        <p className="mx-auto max-w-6xl px-5 py-5 text-xs text-muted">© {new Date().getFullYear()} WebDoc by IBlox. Free to use.</p>
+        <p className="mx-auto max-w-6xl px-5 py-5 text-xs text-muted">© 2026 WebDoc by IBlox. Free to use.</p>
       </div>
     </footer>
   );
