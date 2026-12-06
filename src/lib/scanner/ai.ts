@@ -1,7 +1,9 @@
 import "server-only";
 import type { Issue } from "./types";
 
-const MODELS = [...new Set([process.env.GEMINI_MODEL, "gemini-2.5-flash", "gemini-flash-latest", "gemini-2.5-flash-lite"].filter(Boolean) as string[])];
+// Fast, free-tier-friendly models first. Override with GEMINI_MODEL if Google renames them.
+const MODELS = [...new Set([process.env.GEMINI_MODEL, "gemini-3.1-flash-lite", "gemini-3.5-flash", "gemini-flash-lite-latest", "gemini-flash-latest"].filter(Boolean) as string[])];
+const AI_BUDGET_MS = 50000;
 
 interface Group { code: string; title: string; category: string; detail?: string; pages: number }
 
@@ -38,11 +40,12 @@ For EACH problem, write a fix a small-business owner or junior web developer can
 - Never invent facts about this specific site beyond the data given.
 Return ONLY a JSON object mapping each "code" to its fix text.`;
 
-  for (const model of MODELS) {
+  const deadline = Date.now() + AI_BUDGET_MS;
+  const call = async (model: string, withThinking: boolean) => {
     const ctrl = new AbortController();
-    const t = setTimeout(() => ctrl.abort(), 40000);
+    const t = setTimeout(() => ctrl.abort(), Math.max(5000, Math.min(30000, deadline - Date.now())));
     try {
-      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+      return await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
         method: "POST",
         signal: ctrl.signal,
         headers: { "content-type": "application/json", "x-goog-api-key": key },
@@ -52,25 +55,40 @@ Return ONLY a JSON object mapping each "code" to its fix text.`;
             responseMimeType: "application/json",
             temperature: 0.3,
             maxOutputTokens: 4096,
-            // short answers don't need "thinking"; turning it off makes replies much faster
-            ...(model.startsWith("gemini-2.5") ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
+            // short answers don't need deep "thinking"; minimal keeps replies fast
+            ...(withThinking ? { thinkingConfig: { thinkingLevel: "minimal" } } : {}),
           },
         }),
       });
+    } finally {
+      clearTimeout(t);
+    }
+  };
+
+  for (const model of MODELS) {
+    if (Date.now() > deadline - 5000) break;
+    try {
+      let res = await call(model, true);
+      if (res.status === 400) {
+        const body = await res.text();
+        if (/thinking/i.test(body)) res = await call(model, false);
+        else {
+          errors.push(`${model}: HTTP 400 ${body.slice(0, 160)}`);
+          continue;
+        }
+      }
       if (!res.ok) {
         errors.push(`${model}: HTTP ${res.status} ${(await res.text()).slice(0, 160)}`);
         continue;
       }
       const data = await res.json();
-      const text: string = data?.candidates?.[0]?.content?.parts?.map((p: { text?: string }) => p.text || "").join("") || "";
+      const text: string = data?.candidates?.[0]?.content?.parts?.filter((p: { thought?: boolean }) => !p.thought).map((p: { text?: string }) => p.text || "").join("") || "";
       const parsed = JSON.parse(text.replace(/^```json\s*|\s*```$/g, ""));
       const map: Record<string, string> = {};
       for (const [k, v] of Object.entries(parsed)) if (typeof v === "string" && v.trim()) map[k] = v.trim().slice(0, 900);
       return { map, model, errors };
     } catch (e) {
       errors.push(`${model}: ${(e as Error).name === "AbortError" ? "timed out" : (e as Error).message.slice(0, 160)}`);
-    } finally {
-      clearTimeout(t);
     }
   }
   console.error("Gemini failed", errors);
