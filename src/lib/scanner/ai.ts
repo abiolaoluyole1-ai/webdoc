@@ -1,7 +1,7 @@
 import "server-only";
 import type { Issue } from "./types";
 
-const MODELS = [process.env.GEMINI_MODEL, "gemini-flash-latest", "gemini-2.5-flash"].filter(Boolean) as string[];
+const MODELS = [...new Set([process.env.GEMINI_MODEL, "gemini-2.5-flash", "gemini-flash-latest", "gemini-2.5-flash-lite"].filter(Boolean) as string[])];
 
 interface Group { code: string; title: string; category: string; detail?: string; pages: number }
 
@@ -14,7 +14,7 @@ function groupForAi(issues: Issue[]): Group[] {
   }
   const sev = (code: string) => issues.find((i) => i.code === code)?.severity;
   const order: Record<string, number> = { critical: 0, warning: 1, info: 2 };
-  return [...map.values()].sort((a, b) => order[sev(a.code) || "info"] - order[sev(b.code) || "info"]).slice(0, 25);
+  return [...map.values()].sort((a, b) => order[sev(a.code) || "info"] - order[sev(b.code) || "info"]).slice(0, 15);
 }
 
 /**
@@ -22,9 +22,10 @@ function groupForAi(issues: Issue[]): Group[] {
  * One request per scan keeps us well inside the free tier.
  * Returns a map of issue code → explanation (empty if AI is unavailable).
  */
-export async function explainIssues(issues: Issue[], siteUrl: string): Promise<{ map: Record<string, string>; model: string | null }> {
+export async function explainIssues(issues: Issue[], siteUrl: string): Promise<{ map: Record<string, string>; model: string | null; errors: string[] }> {
   const key = process.env.GEMINI_API_KEY;
-  if (!key || !issues.length) return { map: {}, model: null };
+  if (!key || !issues.length) return { map: {}, model: null, errors: [] };
+  const errors: string[] = [];
   const groups = groupForAi(issues);
 
   const prompt = `You are WebDoc, a friendly website doctor. A checkup of ${siteUrl} found these problems (JSON):
@@ -39,7 +40,7 @@ Return ONLY a JSON object mapping each "code" to its fix text.`;
 
   for (const model of MODELS) {
     const ctrl = new AbortController();
-    const t = setTimeout(() => ctrl.abort(), 25000);
+    const t = setTimeout(() => ctrl.abort(), 40000);
     try {
       const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
         method: "POST",
@@ -47,21 +48,31 @@ Return ONLY a JSON object mapping each "code" to its fix text.`;
         headers: { "content-type": "application/json", "x-goog-api-key": key },
         body: JSON.stringify({
           contents: [{ role: "user", parts: [{ text: prompt }] }],
-          generationConfig: { responseMimeType: "application/json", temperature: 0.3, maxOutputTokens: 4096 },
+          generationConfig: {
+            responseMimeType: "application/json",
+            temperature: 0.3,
+            maxOutputTokens: 4096,
+            // short answers don't need "thinking"; turning it off makes replies much faster
+            ...(model.startsWith("gemini-2.5") ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
+          },
         }),
       });
-      if (!res.ok) continue;
+      if (!res.ok) {
+        errors.push(`${model}: HTTP ${res.status} ${(await res.text()).slice(0, 160)}`);
+        continue;
+      }
       const data = await res.json();
       const text: string = data?.candidates?.[0]?.content?.parts?.map((p: { text?: string }) => p.text || "").join("") || "";
       const parsed = JSON.parse(text.replace(/^```json\s*|\s*```$/g, ""));
       const map: Record<string, string> = {};
       for (const [k, v] of Object.entries(parsed)) if (typeof v === "string" && v.trim()) map[k] = v.trim().slice(0, 900);
-      return { map, model };
-    } catch {
-      // try the next model
+      return { map, model, errors };
+    } catch (e) {
+      errors.push(`${model}: ${(e as Error).name === "AbortError" ? "timed out" : (e as Error).message.slice(0, 160)}`);
     } finally {
       clearTimeout(t);
     }
   }
-  return { map: {}, model: null };
+  console.error("Gemini failed", errors);
+  return { map: {}, model: null, errors };
 }

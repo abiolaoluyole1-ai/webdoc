@@ -143,7 +143,7 @@ export async function executeScan(scanId: string, rawUrl: string) {
     // 8. AI fix explanations (one Gemini request per scan)
     const ai = await explainIssues(issues, finalUrl.toString());
     if (process.env.GEMINI_API_KEY) {
-      await db.from("wd_events").insert({ type: "ai_call", meta: { ok: !!ai.model, model: ai.model, explained: Object.keys(ai.map).length, scan_id: scanId } });
+      await db.from("wd_events").insert({ type: "ai_call", meta: { ok: !!ai.model, model: ai.model, explained: Object.keys(ai.map).length, errors: ai.errors, scan_id: scanId } });
     }
 
     // 9. Save
