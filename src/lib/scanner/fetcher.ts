@@ -1,4 +1,4 @@
-export const UA = "Mozilla/5.0 (compatible; WebDocBot/1.0; +https://webdoc-ivory.vercel.app)";
+export const UA = "Mozilla/5.0 (compatible; WebDocBot/1.0; +https://iblox-webdoc.vercel.app)";
 
 export async function timedFetch(url: string, opts: RequestInit & { timeoutMs?: number } = {}) {
   const { timeoutMs = 10000, ...init } = opts;
