@@ -1,5 +1,6 @@
 "use client";
 
+import { AlertTriangle } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -29,20 +30,25 @@ export default function StartScan() {
   }, [url, router]);
 
   return (
-    <section className="mx-auto max-w-xl px-5 py-24 text-center">
-      {error ? (
-        <>
-          <h1 className="font-display text-4xl">We couldn&apos;t start that checkup</h1>
-          <p className="mt-4 text-crit">{error}</p>
-          <Link href="/" className="inline-block mt-8 rounded-full border border-ink px-5 py-2 hover:bg-ink hover:text-paper">Try another address</Link>
-        </>
-      ) : (
-        <>
-          <Heartbeat />
-          <h1 className="font-display text-4xl mt-6">Preparing the checkup…</h1>
-          <p className="mt-3 font-mono text-sm text-ink-soft break-all">{url}</p>
-        </>
-      )}
+    <section className="glow-hero min-h-[70vh]">
+      <div className="mx-auto max-w-lg px-5 py-20">
+        <div className="card-lg p-8 text-center rise">
+          {error ? (
+            <>
+              <span className="inline-grid place-items-center w-14 h-14 rounded-2xl bg-crit-bg text-crit"><AlertTriangle size={26} /></span>
+              <h1 className="text-2xl font-extrabold tracking-tight mt-5">We couldn&apos;t start that checkup</h1>
+              <p className="mt-2 text-muted">{error}</p>
+              <Link href="/new" className="btn btn-primary mt-7">Try another address</Link>
+            </>
+          ) : (
+            <>
+              <Heartbeat />
+              <h1 className="text-2xl font-extrabold tracking-tight mt-4">Preparing the checkup…</h1>
+              <p className="mt-2 font-mono text-sm text-muted break-all">{url}</p>
+            </>
+          )}
+        </div>
+      </div>
     </section>
   );
 }

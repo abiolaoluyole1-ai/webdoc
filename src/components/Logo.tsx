@@ -1,11 +1,17 @@
-export default function Logo({ className = "" }: { className?: string }) {
+export default function Logo({ className = "", light = false }: { className?: string; light?: boolean }) {
   return (
-    <span className={`inline-flex items-center gap-2 ${className}`}>
-      <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true">
-        <rect x="1" y="1" width="26" height="26" rx="7" fill="var(--ink)" />
-        <path d="M5 15h4l2-5 3 9 2.5-6 1.5 2H23" fill="none" stroke="var(--vital)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+    <span className={`inline-flex items-center gap-2.5 ${className}`}>
+      <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
+        <defs>
+          <linearGradient id="wd-g" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stopColor="#12b371" />
+            <stop offset="1" stopColor="#0d4a35" />
+          </linearGradient>
+        </defs>
+        <rect width="32" height="32" rx="10" fill="url(#wd-g)" />
+        <path d="M6 17h4.5l2.2-5.5 3.3 10 2.8-7 1.7 2.5H26" fill="none" stroke="#fff" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
-      <span className="font-display text-2xl leading-none tracking-tight">WebDoc</span>
+      <span className={`text-[1.2rem] font-extrabold tracking-tight ${light ? "text-white" : "text-ink"}`}>WebDoc</span>
     </span>
   );
 }

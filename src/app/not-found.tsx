@@ -1,12 +1,20 @@
+import { Compass } from "lucide-react";
 import Link from "next/link";
 
 export default function NotFound() {
   return (
-    <section className="mx-auto max-w-xl px-5 py-24 text-center">
-      <p className="font-mono text-xs uppercase tracking-[0.2em] text-ink-soft">404</p>
-      <h1 className="font-display text-5xl mt-3">Nothing here</h1>
-      <p className="mt-4 text-ink-soft">This page or report doesn&apos;t exist, or it belongs to someone else.</p>
-      <Link href="/" className="inline-block mt-8 rounded-full border border-ink px-5 py-2 hover:bg-ink hover:text-paper">Go home</Link>
+    <section className="glow-hero min-h-[70vh]">
+      <div className="mx-auto max-w-lg px-5 py-20">
+        <div className="card-lg p-8 text-center">
+          <span className="inline-grid place-items-center w-14 h-14 rounded-2xl bg-mint-50 text-mint-600"><Compass size={26} /></span>
+          <h1 className="text-2xl font-extrabold tracking-tight mt-5">We couldn&apos;t find that page</h1>
+          <p className="mt-2 text-muted">It may have been deleted, or it belongs to another account.</p>
+          <div className="mt-7 flex flex-wrap justify-center gap-2">
+            <Link href="/" className="btn btn-ghost">Go home</Link>
+            <Link href="/new" className="btn btn-primary">Run a checkup</Link>
+          </div>
+        </div>
+      </div>
     </section>
   );
 }

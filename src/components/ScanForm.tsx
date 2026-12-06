@@ -1,7 +1,8 @@
 "use client";
 
+import { ArrowRight, Globe } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useId, useState } from "react";
 
 export function normalizeUrl(input: string): string | null {
   let v = input.trim();
@@ -16,10 +17,12 @@ export function normalizeUrl(input: string): string | null {
   }
 }
 
-export default function ScanForm({ size = "lg" }: { size?: "lg" | "sm" }) {
+export default function ScanForm({ size = "lg", tone = "light", autoFocus = false }: { size?: "lg" | "sm"; tone?: "light" | "dark"; autoFocus?: boolean }) {
   const router = useRouter();
   const [value, setValue] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const uid = useId();
 
   function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -29,33 +32,38 @@ export default function ScanForm({ size = "lg" }: { size?: "lg" | "sm" }) {
       return;
     }
     setError(null);
+    setBusy(true);
     router.push(`/scan?url=${encodeURIComponent(url)}`);
   }
 
   const big = size === "lg";
   return (
-    <form onSubmit={onSubmit} className="w-full">
-      <div className={`flex items-center gap-2 rounded-2xl border border-ink bg-white shadow-[4px_4px_0_var(--ink)] ${big ? "p-2" : "p-1.5"}`}>
-        <span className="pl-3 font-mono text-sm text-ink-soft hidden sm:inline">https://</span>
+    <form onSubmit={onSubmit} className="w-full" noValidate>
+      <div className={`flex items-center gap-2 rounded-full bg-white border ${tone === "dark" ? "border-white/20" : "border-line-2"} shadow-card focus-within:border-mint-500 focus-within:ring-4 focus-within:ring-mint-500/15 transition ${big ? "p-2 pl-5" : "p-1.5 pl-4"}`}>
+        <Globe className="shrink-0 text-muted" size={big ? 20 : 18} aria-hidden="true" />
+        <label htmlFor={`scan-${uid}`} className="sr-only">Website address</label>
         <input
-          aria-label="Website address"
+          id={`scan-${uid}`}
           value={value}
-          onChange={(e) => setValue(e.target.value)}
+          onChange={(e) => { setValue(e.target.value); if (error) setError(null); }}
           placeholder="yourwebsite.com"
           inputMode="url"
           autoCapitalize="none"
           autoCorrect="off"
           spellCheck={false}
-          className={`flex-1 min-w-0 bg-transparent outline-none font-mono ${big ? "text-lg py-2" : "text-base py-1"} pl-2 sm:pl-0`}
+          autoFocus={autoFocus}
+          enterKeyHint="go"
+          aria-invalid={!!error}
+          aria-describedby={error ? `scan-err-${uid}` : undefined}
+          className={`flex-1 w-0 min-w-0 bg-transparent outline-none font-medium text-ink placeholder:text-muted/70 ${big ? "text-lg py-2" : "text-base py-1.5"}`}
         />
-        <button
-          type="submit"
-          className={`rounded-xl bg-vital text-white font-medium hover:bg-vital-deep transition-colors ${big ? "px-5 py-3" : "px-4 py-2 text-sm"}`}
-        >
-          Run checkup
+        <button type="submit" disabled={busy} className={`btn btn-primary ${big ? "px-6" : "btn-sm px-4"}`}>
+          <span className={big ? "hidden sm:inline" : "hidden sm:inline"}>{busy ? "Starting…" : "Run checkup"}</span>
+          <span className="sm:hidden">{busy ? "…" : "Check"}</span>
+          <ArrowRight size={18} aria-hidden="true" />
         </button>
       </div>
-      {error && <p role="alert" className="mt-3 text-sm text-crit">{error}</p>}
+      {error && <p id={`scan-err-${uid}`} role="alert" className={`mt-3 text-sm font-medium ${tone === "dark" ? "text-red-200" : "text-crit"} pl-5`}>{error}</p>}
     </form>
   );
 }

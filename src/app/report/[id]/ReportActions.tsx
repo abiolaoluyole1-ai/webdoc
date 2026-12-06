@@ -1,77 +1,86 @@
 "use client";
 
+import { Activity, Check, Copy, Link2Off, RotateCw, Save, Share2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { Access } from "@/lib/report";
 
 export default function ReportActions({ scanId, url, access, done }: { scanId: string; url: string; access: Access; done: boolean }) {
   const router = useRouter();
   const [token, setToken] = useState(access.shareToken);
-  const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState<string | null>(null);
-  const shareUrl = token && typeof window !== "undefined" ? `${window.location.origin}/r/${token}` : null;
+  const [busy, setBusy] = useState<string | null>(null);
+  const [msg, setMsg] = useState<{ text: string; ok: boolean } | null>(null);
+  const [copied, setCopied] = useState(false);
+  const [origin, setOrigin] = useState("");
+  useEffect(() => setOrigin(window.location.origin), []);
+  const shareUrl = token && origin ? `${origin}/r/${token}` : null;
+
+  async function copy(link: string) {
+    try {
+      await navigator.clipboard.writeText(link);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch { /* clipboard blocked: the link is visible to copy by hand */ }
+  }
 
   async function share(enable: boolean) {
-    setBusy(true);
+    setBusy("share");
     setMsg(null);
     const r = await fetch(`/api/scans/${scanId}/share`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ enable }) });
-    const d = await r.json();
-    setBusy(false);
-    if (!r.ok) return setMsg(d.error);
+    const d = await r.json().catch(() => ({}));
+    setBusy(null);
+    if (!r.ok) return setMsg({ text: d.error || "Something went wrong.", ok: false });
     setToken(d.token);
-    if (d.token) {
-      const link = `${window.location.origin}/r/${d.token}`;
-      try {
-        await navigator.clipboard.writeText(link);
-        setMsg("Link copied. Anyone with it can view this report.");
-      } catch {
-        setMsg("Share link is on.");
-      }
-    } else setMsg("Share link turned off.");
+    if (d.token) copy(`${window.location.origin}/r/${d.token}`);
+    setMsg({ text: d.token ? "Share link created and copied." : "Share link turned off. The old link no longer works.", ok: true });
   }
 
   async function claim() {
-    setBusy(true);
+    setBusy("claim");
     const r = await fetch(`/api/scans/${scanId}/claim`, { method: "POST" });
-    setBusy(false);
+    setBusy(null);
     if (r.ok) router.refresh();
-    else setMsg((await r.json()).error);
+    else setMsg({ text: (await r.json()).error, ok: false });
   }
 
-  const btn = "rounded-full border border-ink px-4 py-2 text-sm hover:bg-ink hover:text-paper disabled:opacity-50";
+  async function monitor() {
+    setBusy("monitor");
+    const r = await fetch("/api/monitors", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ url }) });
+    const d = await r.json().catch(() => ({}));
+    setBusy(null);
+    if (r.ok) router.push(`/monitors/${d.id}`);
+    else setMsg({ text: d.error, ok: false });
+  }
+
   return (
-    <div className="flex flex-col items-start md:items-end gap-2">
-      <div className="flex flex-wrap gap-2">
-        {access.role !== "shared" && <Link href={`/scan?url=${encodeURIComponent(url)}`} className={btn}>Run again</Link>}
-        {done && access.role === "owner" && (
-          token
-            ? <button onClick={() => share(false)} disabled={busy} className={btn}>Turn off share link</button>
-            : <button onClick={() => share(true)} disabled={busy} className={`${btn} bg-ink text-paper`}>Share report</button>
-        )}
-        {done && access.role === "owner" && (
-          <button onClick={async () => {
-            setBusy(true);
-            const r = await fetch("/api/monitors", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ url }) });
-            const d = await r.json().catch(() => ({}));
-            setBusy(false);
-            if (r.ok) router.push(`/monitors/${d.id}`);
-            else setMsg(d.error);
-          }} disabled={busy} className={btn}>Monitor 24/7</button>
-        )}
-        {done && access.canClaim && (
-          access.signedIn
-            ? <button onClick={claim} disabled={busy} className={`${btn} bg-vital border-vital text-white hover:bg-vital-deep`}>Save to my account</button>
-            : <Link href={`/login?next=${encodeURIComponent(`/report/${scanId}?claim=1`)}`} className={`${btn} bg-vital border-vital text-white hover:bg-vital-deep`}>Sign up to save this report</Link>
-        )}
-        {access.role === "shared" && <Link href="/" className={`${btn} bg-vital border-vital text-white hover:bg-vital-deep`}>Check your own site</Link>}
-      </div>
-      {shareUrl && access.role === "owner" && (
-        <p className="text-xs text-ink-soft max-w-sm break-all">
-          Public link: <a href={shareUrl} className="underline font-mono">{shareUrl}</a> · {access.shareViews} view{access.shareViews === 1 ? "" : "s"}
-        </p>
+    <div className="flex flex-col gap-3 w-full lg:w-72">
+      {done && access.canClaim && (
+        access.signedIn
+          ? <button onClick={claim} disabled={!!busy} className="btn btn-mint w-full"><Save size={17} /> Save to my account</button>
+          : <Link href={`/login?mode=signup&next=${encodeURIComponent(`/report/${scanId}?claim=1`)}`} className="btn btn-mint w-full"><Save size={17} /> Sign up to save this report</Link>
       )}
-      {msg && <p className="text-xs text-vital-deep">{msg}</p>}
+      {done && access.role === "owner" && (
+        <>
+          {!token ? (
+            <button onClick={() => share(true)} disabled={!!busy} className="btn btn-primary w-full"><Share2 size={17} /> Share report</button>
+          ) : (
+            <div className="rounded-2xl border border-line bg-[#f7faf8] p-3">
+              <p className="text-xs font-bold text-muted mb-2 flex justify-between"><span>Public link</span><span className="tnum">{access.shareViews} view{access.shareViews === 1 ? "" : "s"}</span></p>
+              <div className="flex gap-2">
+                <input readOnly value={shareUrl ?? ""} aria-label="Share link" onFocus={(e) => e.currentTarget.select()} className="input !min-h-0 !py-2 !px-3 !text-xs font-mono !rounded-xl" />
+                <button onClick={() => shareUrl && copy(shareUrl)} className="btn btn-primary btn-sm !px-3" aria-label="Copy link">{copied ? <Check size={16} /> : <Copy size={16} />}</button>
+              </div>
+              <button onClick={() => share(false)} disabled={!!busy} className="mt-2 text-xs font-semibold text-muted hover:text-crit inline-flex items-center gap-1.5"><Link2Off size={13} /> Turn off link</button>
+            </div>
+          )}
+          <button onClick={monitor} disabled={!!busy} className="btn btn-soft w-full"><Activity size={17} /> {busy === "monitor" ? "Adding…" : "Monitor 24/7"}</button>
+        </>
+      )}
+      {access.role !== "shared" && (
+        <Link href={`/scan?url=${encodeURIComponent(url)}`} className="btn btn-ghost w-full"><RotateCw size={16} /> Run again</Link>
+      )}
+      {msg && <p role="status" className={`text-xs font-semibold ${msg.ok ? "text-mint-600" : "text-crit"}`}>{msg.text}</p>}
     </div>
   );
 }

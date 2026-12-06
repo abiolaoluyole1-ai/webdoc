@@ -12,7 +12,7 @@ A checkup for any website. Paste an address and get a scored health report: spee
 - [x] Phase 4: Accounts, history, comparison, share links
 - [x] Phase 5: Uptime monitoring and email alerts
 - [x] Phase 6: Admin dashboard
-- [ ] Phase 7: Launch polish and docs
+- [ ] Phase 7: Launch polish and docs (redesign done)
 
 ## Local setup
 

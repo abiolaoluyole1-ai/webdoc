@@ -1,3 +1,4 @@
+import { ArrowLeft, CheckCircle2, Mail, MailX, Timer } from "lucide-react";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import MonitorControls from "@/components/monitor/MonitorControls";
@@ -14,6 +15,7 @@ function duration(a: string, b: string | null) {
   const mins = Math.max(1, Math.round(((b ? new Date(b).getTime() : Date.now()) - new Date(a).getTime()) / 60000));
   return mins < 60 ? `${mins} min` : `${Math.floor(mins / 60)} h ${mins % 60} min`;
 }
+const upTone = (v: number | null) => (v == null ? "text-muted" : v >= 99 ? "text-mint-600" : v >= 95 ? "text-warn" : "text-crit");
 
 export default async function MonitorPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -37,54 +39,64 @@ export default async function MonitorPage({ params }: { params: Promise<{ id: st
   const avg = avgResponse(checks, 24);
 
   return (
-    <div className="mx-auto max-w-5xl px-5 py-10">
-      <Link href="/dashboard" className="text-sm text-ink-soft hover:text-ink">← Dashboard</Link>
-      <div className="mt-4 flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-line pb-6">
-        <div>
-          <StatusDot status={m.last_status} active={m.is_active} />
-          <h1 className="font-display text-5xl mt-2 break-all">{m.name}</h1>
-          <p className="font-mono text-sm text-ink-soft break-all">{m.url}</p>
-          <p className="text-xs text-ink-soft mt-1">
-            Checked every {m.interval_minutes} minutes{m.last_checked_at ? ` · last check ${new Date(m.last_checked_at).toLocaleString()}` : " · first check in progress"}
-          </p>
-        </div>
-        <MonitorControls id={m.id} active={m.is_active} redirectAfterDelete="/dashboard" />
-      </div>
-
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-6">
-        {stats.map((s) => (
-          <div key={s.label} className="rounded-2xl border border-line bg-white p-4">
-            <p className="text-xs text-ink-soft">{s.label}</p>
-            <p className={`font-mono text-2xl mt-1 ${s.value == null ? "text-ink-soft" : s.value >= 99 ? "text-vital" : s.value >= 95 ? "text-warn" : "text-crit"}`}>{s.value != null ? `${s.value}%` : "–"}</p>
+    <div>
+      <section className="glow-hero">
+        <div className="mx-auto max-w-5xl px-5 pt-6 pb-8 rise">
+          <Link href="/monitors" className="inline-flex items-center gap-1.5 text-sm font-semibold text-muted hover:text-ink"><ArrowLeft size={16} /> Monitors</Link>
+          <div className="mt-4 card-lg p-6 flex flex-col md:flex-row md:items-center justify-between gap-5">
+            <div className="min-w-0">
+              <StatusDot status={m.last_status} active={m.is_active} />
+              <h1 className="h-display text-3xl sm:text-4xl mt-2 break-all">{m.name}</h1>
+              <p className="font-mono text-sm text-muted break-all">{m.url}</p>
+              <p className="text-xs text-muted mt-2">Checked every {m.interval_minutes} minutes{m.last_checked_at ? ` · last check ${new Date(m.last_checked_at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}` : " · first check in progress"}</p>
+            </div>
+            <MonitorControls id={m.id} active={m.is_active} redirectAfterDelete="/monitors" />
           </div>
-        ))}
-        <div className="rounded-2xl border border-line bg-white p-4">
-          <p className="text-xs text-ink-soft">Avg response 24h</p>
-          <p className="font-mono text-2xl mt-1">{avg != null ? `${avg} ms` : "–"}</p>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-4">
+            {stats.map((s) => (
+              <div key={s.label} className="card p-4">
+                <p className="text-xs font-semibold text-muted">{s.label}</p>
+                <p className={`text-2xl font-extrabold tracking-tight tnum mt-1 ${upTone(s.value)}`}>{s.value != null ? `${s.value}%` : "–"}</p>
+              </div>
+            ))}
+            <div className="card p-4">
+              <p className="text-xs font-semibold text-muted">Avg response 24h</p>
+              <p className="text-2xl font-extrabold tracking-tight tnum mt-1">{avg != null ? `${avg} ms` : "–"}</p>
+            </div>
+          </div>
         </div>
-      </div>
+      </section>
 
-      <div className="mt-6 rounded-2xl border border-line bg-white p-5">
-        <p className="text-sm font-medium mb-3">Response time, last 48 hours</p>
-        <ResponseChart checks={last48h} />
-      </div>
+      <div className="mx-auto max-w-5xl px-5">
+        <div className="card-lg p-5 sm:p-6 mt-6">
+          <p className="font-bold flex items-center gap-2"><Timer size={18} className="text-mint-600" /> Response time, last 48 hours</p>
+          <div className="mt-4"><ResponseChart checks={last48h} /></div>
+        </div>
 
-      <h2 className="font-display text-3xl mt-10 mb-4">Outages</h2>
-      {!incidents?.length ? (
-        <p className="rounded-2xl border border-line bg-white p-6 text-ink-soft">No outages recorded. 🎉</p>
-      ) : (
-        <ul className="rounded-2xl border border-line bg-white divide-y divide-line">
-          {incidents.map((i) => (
-            <li key={i.id} className="p-4 flex flex-wrap items-center gap-x-6 gap-y-1 text-sm">
-              <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${i.resolved_at ? "bg-vital/10 text-vital-deep" : "bg-crit/10 text-crit"}`}>{i.resolved_at ? "Resolved" : "Ongoing"}</span>
-              <span>{new Date(i.started_at).toLocaleString()}</span>
-              <span className="text-ink-soft">Lasted {duration(i.started_at, i.resolved_at)}</span>
-              <span className="text-ink-soft flex-1">{i.cause}</span>
-              <span className="text-xs text-ink-soft">{i.down_alert_sent ? "Email sent" : "No email"}</span>
-            </li>
-          ))}
-        </ul>
-      )}
+        <h2 className="h-section text-2xl mt-10 mb-4">Outages</h2>
+        {!incidents?.length ? (
+          <div className="card p-8 text-center">
+            <span className="inline-grid place-items-center w-14 h-14 rounded-2xl bg-mint-50 text-mint-600"><CheckCircle2 size={26} /></span>
+            <p className="mt-4 font-bold">No outages recorded</p>
+            <p className="text-sm text-muted">If this site goes down, it&apos;ll show up here and you&apos;ll get an email.</p>
+          </div>
+        ) : (
+          <ol className="relative border-l-2 border-line ml-3 space-y-4">
+            {incidents.map((i) => (
+              <li key={i.id} className="ml-6">
+                <span className={`absolute -left-[9px] mt-5 w-4 h-4 rounded-full border-4 border-bg ${i.resolved_at ? "bg-mint-500" : "bg-crit"}`} />
+                <div className="card p-4 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-sm">
+                  <span className={`badge ${i.resolved_at ? "badge-ok" : "badge-crit"}`}>{i.resolved_at ? "Resolved" : "Ongoing"}</span>
+                  <span className="font-semibold">{new Date(i.started_at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}</span>
+                  <span className="text-muted">Down for {duration(i.started_at, i.resolved_at)}</span>
+                  <span className="text-muted flex-1 min-w-40">{i.cause}</span>
+                  <span className="text-xs text-muted inline-flex items-center gap-1">{i.down_alert_sent ? <><Mail size={13} /> Email sent</> : <><MailX size={13} /> No email</>}</span>
+                </div>
+              </li>
+            ))}
+          </ol>
+        )}
+      </div>
     </div>
   );
 }
