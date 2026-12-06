@@ -9,7 +9,7 @@ A checkup for any website. Paste an address and get a scored health report: spee
 - [x] Phase 1: Foundation (app shell, landing page, database schema with RLS, deploy)
 - [x] Phase 2: Scanner and report page
 - [x] Phase 3: AI fix explanations
-- [ ] Phase 4: Accounts, history, comparison, share links
+- [x] Phase 4: Accounts, history, comparison, share links
 - [ ] Phase 5: Uptime monitoring and email alerts
 - [ ] Phase 6: Admin dashboard
 - [ ] Phase 7: Launch polish and docs

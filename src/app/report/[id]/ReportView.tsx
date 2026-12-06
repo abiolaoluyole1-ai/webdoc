@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import Heartbeat from "@/components/Heartbeat";
-import type { Report } from "@/lib/report";
+import type { Access, Report } from "@/lib/report";
+import ReportActions from "./ReportActions";
 
 type IssueRow = Report["issues"][number];
 
@@ -76,7 +77,7 @@ function shortPath(u: string | null) {
   try { const x = new URL(u); return x.pathname + x.search || "/"; } catch { return u; }
 }
 
-export default function ReportView({ initial }: { initial: Report }) {
+export default function ReportView({ initial, access }: { initial: Report; access: Access }) {
   const [report, setReport] = useState(initial);
   const [cat, setCat] = useState("all");
   const [elapsed, setElapsed] = useState(0);
@@ -144,16 +145,14 @@ export default function ReportView({ initial }: { initial: Report }) {
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-line pb-6">
         <div>
-          <p className="font-mono text-xs uppercase tracking-[0.2em] text-vital-deep">Checkup report</p>
+          <p className="font-mono text-xs uppercase tracking-[0.2em] text-vital-deep">{access.role === "shared" ? "Shared checkup report" : "Checkup report"}</p>
           <h1 className="font-display text-5xl mt-2 break-all">{scan.domain}</h1>
           <p className="mt-2 text-sm text-ink-soft">
             {new Date(scan.created_at).toLocaleString()} · {scan.pages_scanned} page{scan.pages_scanned === 1 ? "" : "s"} examined
             {scan.duration_ms ? ` · ${Math.round(scan.duration_ms / 1000)}s` : ""}
           </p>
         </div>
-        <Link href={`/scan?url=${encodeURIComponent(scan.url)}`} className="self-start md:self-auto rounded-full border border-ink px-5 py-2 text-sm hover:bg-ink hover:text-paper">
-          Run again
-        </Link>
+        <ReportActions scanId={scan.id} url={scan.url} access={access} done={scan.status === "done"} />
       </div>
 
       {/* Scores */}
