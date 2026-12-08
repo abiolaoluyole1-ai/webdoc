@@ -19,6 +19,8 @@ function fmt(n: number) {
   return n >= 1000 ? `${(n / 1000).toFixed(n >= 10000 ? 0 : 1)}k` : String(n);
 }
 
+export const metadata = { alternates: { canonical: "/" } };
+
 export default async function Home() {
   const stats = await getPublicStats();
 
